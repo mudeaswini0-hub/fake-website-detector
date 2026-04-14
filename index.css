@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  
+  --color-bg-primary: #020617;
+  --color-bg-secondary: #0f172a;
+  --color-accent: #38bdf8;
+  --color-accent-glow: rgba(56, 189, 248, 0.3);
+  --color-text-main: #f8fafc;
+  --color-text-muted: #94a3b8;
+  --color-border-theme: rgba(255, 255, 255, 0.1);
+  --color-safe: #22c55e;
+  --color-suspicious: #f59e0b;
+  --color-fake: #ef4444;
+}
+
+@layer base {
+  body {
+    @apply bg-bg-primary text-text-main font-sans antialiased overflow-x-hidden;
+    background-image: 
+      radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.05) 0%, transparent 40%),
+      radial-gradient(circle at 80% 80%, rgba(56, 189, 248, 0.05) 0%, transparent 40%);
+  }
+}
+
+@layer components {
+  .glass-card {
+    @apply bg-white/[0.03] backdrop-blur-xl border border-white/[0.08] rounded-[24px] shadow-2xl;
+  }
+  
+  .btn-modern {
+    @apply relative overflow-hidden bg-accent text-bg-primary px-8 py-4 rounded-xl font-bold text-sm uppercase tracking-widest transition-all hover:scale-[1.02] hover:shadow-[0_0_20px_var(--color-accent-glow)] active:scale-95 disabled:opacity-50 disabled:pointer-events-none;
+  }
+
+  .input-modern {
+    @apply w-full px-6 py-4 bg-white/[0.05] border border-white/[0.1] rounded-xl text-white font-mono focus:outline-none focus:border-accent/50 focus:bg-white/[0.08] transition-all placeholder:text-white/20;
+  }
+
+  .badge-modern {
+    @apply text-[10px] uppercase tracking-[2px] px-4 py-1.5 bg-accent/10 border border-accent/30 rounded-full text-accent font-black;
+  }
+
+  .glow-text {
+    text-shadow: 0 0 10px var(--color-accent-glow);
+  }
+}
+
+/* Animations */
+@keyframes pulse-glow {
+  0%, 100% { opacity: 0.5; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.05); }
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 3s infinite ease-in-out;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.02);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2);
+}

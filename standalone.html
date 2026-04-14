@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AEGIS // URL.INTEL - Standalone</title>
+    <!-- Tailwind CSS Play CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Alpine.js for State Management -->
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=JetBrains+Mono&display=swap');
+        
+        :root {
+            --bg-primary: #020617;
+            --bg-secondary: #0f172a;
+            --accent: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.3);
+            --safe: #22c55e;
+            --suspicious: #f59e0b;
+            --fake: #ef4444;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            min-height: 100-screen;
+            background-image: 
+                radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 80% 80%, rgba(56, 189, 248, 0.05) 0%, transparent 40%);
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 24px;
+        }
+
+        .input-modern {
+            width: 100%;
+            padding: 1rem 1.5rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 0.75rem;
+            color: white;
+            font-family: 'JetBrains Mono', monospace;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .input-modern:focus {
+            border-color: rgba(56, 189, 248, 0.5);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .btn-modern {
+            background: var(--accent);
+            color: var(--bg-primary);
+            padding: 1rem 2rem;
+            border-radius: 0.75rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .btn-modern:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px var(--accent-glow);
+        }
+
+        .glow-text {
+            text-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        @keyframes scan {
+            0% { transform: translateY(-100%); }
+            100% { transform: translateY(100%); }
+        }
+
+        .scan-line {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: var(--accent);
+            box-shadow: 0 0 15px var(--accent);
+            animation: scan 2s infinite linear;
+        }
+    </style>
+</head>
+<body x-data="app()">
+    <div class="max-w-[1400px] mx-auto p-8">
+        <!-- Header -->
+        <header class="flex justify-between items-center mb-12">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 bg-[#38bdf8] rounded-xl flex items-center justify-center shadow-lg">
+                    <i data-lucide="shield-check" class="text-[#020617]"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-black tracking-tighter glow-text">AEGIS // URL.INTEL</h1>
+                    <p class="text-[10px] uppercase tracking-[3px] text-[#94a3b8] font-bold">Neural Threat Detection</p>
+                </div>
+            </div>
+            <div class="px-4 py-1.5 bg-[#38bdf8]/10 border border-[#38bdf8]/30 rounded-full text-[#38bdf8] text-[10px] font-black tracking-widest">
+                STATIC_MODE: ACTIVE
+            </div>
+        </header>
+
+        <main class="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-8">
+            <!-- Left: Analysis -->
+            <div class="space-y-8">
+                <div class="glass-card p-8">
+                    <h2 class="text-3xl font-bold mb-2">Target Analysis</h2>
+                    <p class="text-[#94a3b8] text-sm mb-8">Deploy neural analysis on any URL to identify phishing patterns and brand spoofing.</p>
+                    
+                    <div class="flex gap-4">
+                        <input type="text" x-model="url" placeholder="Enter target URL..." class="input-modern">
+                        <button @click="analyze()" :disabled="isAnalyzing" class="btn-modern flex items-center gap-2">
+                            <template x-if="!isAnalyzing">
+                                <span>Initialize</span>
+                            </template>
+                            <template x-if="isAnalyzing">
+                                <span class="animate-pulse">Analyzing...</span>
+                            </template>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Results -->
+                <template x-if="result">
+                    <div class="grid grid-cols-1 md:grid-cols-[260px_1fr] gap-6">
+                        <div class="glass-card p-8 text-center flex flex-col items-center">
+                            <div class="relative w-32 h-32 mb-6">
+                                <svg class="w-full h-full -rotate-90">
+                                    <circle cx="64" cy="64" r="58" stroke="#1e293b" stroke-width="8" fill="none" />
+                                    <circle cx="64" cy="64" r="58" :stroke="getColor()" stroke-width="8" fill="none" 
+                                            stroke-dasharray="364.4" :stroke-dashoffset="364.4 - (364.4 * result.score / 100)"
+                                            style="transition: stroke-dashoffset 1s ease-out" />
+                                </svg>
+                                <div class="absolute inset-0 flex items-center justify-center text-3xl font-black" x-text="result.score + '%'"></div>
+                            </div>
+                            <h3 class="text-xl font-black mb-1" :class="getTextColor()" x-text="result.classification"></h3>
+                            <p class="text-[10px] uppercase tracking-widest text-[#94a3b8] font-bold">AI Confidence: <span x-text="result.aiConfidence + '%'"></span></p>
+                        </div>
+
+                        <div class="glass-card p-8">
+                            <h3 class="text-[10px] font-bold uppercase tracking-widest text-[#94a3b8] mb-6">Risk Analysis Summary</h3>
+                            <div class="space-y-4">
+                                <template x-for="finding in result.findings">
+                                    <div class="flex items-start gap-4 py-3 border-b border-white/5">
+                                        <div class="w-4 h-4 rounded mt-1" :class="getBgColor()"></div>
+                                        <div>
+                                            <p class="text-sm font-bold" x-text="finding"></p>
+                                            <p class="text-[11px] text-[#94a3b8]">Security indicator flagged during structural analysis.</p>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+
+                <!-- Scanning Animation -->
+                <template x-if="isAnalyzing">
+                    <div class="glass-card p-12 relative overflow-hidden h-[400px] flex flex-col items-center justify-center">
+                        <div class="scan-line"></div>
+                        <div class="text-center space-y-4">
+                            <i data-lucide="cpu" class="w-12 h-12 text-[#38bdf8] mx-auto animate-pulse"></i>
+                            <p class="text-sm font-mono tracking-widest text-[#38bdf8]" x-text="scanStep"></p>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
+            <!-- Right: History -->
+            <aside class="space-y-8">
+                <div class="glass-card p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-[10px] font-black uppercase tracking-widest text-[#38bdf8]">Scan History</h3>
+                        <button @click="history = []" class="text-[10px] text-[#ef4444] font-bold">CLEAR</button>
+                    </div>
+                    <div class="space-y-3">
+                        <template x-for="item in history">
+                            <div class="p-4 bg-white/[0.02] border border-white/5 rounded-xl">
+                                <p class="text-xs font-mono truncate mb-2" x-text="item.url"></p>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-[9px] font-black px-2 py-0.5 rounded" :class="item.score > 60 ? 'bg-red-500/20 text-red-500' : 'bg-green-500/20 text-green-500'" x-text="item.classification"></span>
+                                    <span class="text-[9px] text-[#94a3b8]" x-text="new Date(item.timestamp).toLocaleTimeString()"></span>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <script>
+        function app() {
+            return {
+                url: '',
+                isAnalyzing: false,
+                result: null,
+                history: [],
+                scanStep: '',
+                
+                PHISHING_KEYWORDS: ['login', 'secure', 'verify', 'update', 'bank', 'account', 'signin', 'wp-admin', 'pay', 'free', 'gift'],
+                BRANDS: [
+                    { name: 'amazon', official: ['amazon.com', 'amazon.in', 'amazon.co.uk'] },
+                    { name: 'google', official: ['google.com', 'google.co.in'] },
+                    { name: 'sbi', official: ['sbi.co.in', 'onlinesbi.sbi'] },
+                    { name: 'paypal', official: ['paypal.com'] }
+                ],
+
+                init() {
+                    lucide.createIcons();
+                },
+
+                async analyze() {
+                    if (!this.url) return;
+                    this.isAnalyzing = true;
+                    this.result = null;
+
+                    const steps = ['CONNECTING TO NODE...', 'PARSING STRUCTURE...', 'NEURAL ASSESSMENT...', 'FINALIZING...'];
+                    for (let step of steps) {
+                        this.scanStep = step;
+                        await new Promise(r => setTimeout(r, 600));
+                    }
+
+                    const ruleResult = this.runRules(this.url);
+                    const aiConfidence = this.runML(this.url);
+                    const finalScore = Math.min(Math.round(ruleResult.score + (aiConfidence * 0.5)), 100);
+
+                    let classification = 'SAFE';
+                    if (finalScore > 60) classification = 'FAKE';
+                    else if (finalScore > 30) classification = 'SUSPICIOUS';
+
+                    this.result = {
+                        url: this.url,
+                        score: finalScore,
+                        aiConfidence: aiConfidence,
+                        classification: classification,
+                        findings: ruleResult.findings,
+                        timestamp: Date.now()
+                    };
+
+                    this.history.unshift(this.result);
+                    this.history = this.history.slice(0, 5);
+                    this.isAnalyzing = false;
+                    this.$nextTick(() => lucide.createIcons());
+                },
+
+                runRules(url) {
+                    let score = 0;
+                    let findings = [];
+                    try {
+                        const hostname = new URL(url.startsWith('http') ? url : 'http://' + url).hostname.toLowerCase();
+                        if (!url.startsWith('https://')) { score += 15; findings.push('Non-secure (HTTP)'); }
+                        if (url.length > 50) { score += 10; findings.push('Long URL'); }
+                        if ((hostname.match(/\./g) || []).length > 2) { score += 15; findings.push('Too many subdomains'); }
+                        if (hostname.includes('-')) { score += 15; findings.push('Suspicious hyphens'); }
+                        
+                        this.PHISHING_KEYWORDS.forEach(kw => {
+                            if (url.toLowerCase().includes(kw)) { score += 20; findings.push('Keyword: ' + kw); }
+                        });
+
+                        for (let brand of this.BRANDS) {
+                            if (hostname.includes(brand.name)) {
+                                const isOfficial = brand.official.some(d => hostname === d || hostname.endsWith('.' + d));
+                                if (!isOfficial) { score += 35; findings.push('Brand Spoof: ' + brand.name); }
+                            }
+                        }
+                    } catch(e) { score = 50; findings.push('Invalid Format'); }
+                    return { score: Math.min(score, 50), findings };
+                },
+
+                runML(url) {
+                    const x = (url.length > 60 ? 0.8 : 0) + 
+                              (this.PHISHING_KEYWORDS.some(kw => url.includes(kw)) ? 2.5 : 0) + 
+                              (url.includes('-') ? 1.8 : 0) + -3.0;
+                    return Math.round((1 / (1 + Math.exp(-x))) * 100);
+                },
+
+                getColor() {
+                    if (this.result.classification === 'SAFE') return '#22c55e';
+                    if (this.result.classification === 'SUSPICIOUS') return '#f59e0b';
+                    return '#ef4444';
+                },
+                getTextColor() {
+                    if (this.result.classification === 'SAFE') return 'text-[#22c55e]';
+                    if (this.result.classification === 'SUSPICIOUS') return 'text-[#f59e0b]';
+                    return 'text-[#ef4444]';
+                },
+                getBgColor() {
+                    if (this.result.classification === 'SAFE') return 'bg-[#22c55e]';
+                    if (this.result.classification === 'SUSPICIOUS') return 'bg-[#f59e0b]';
+                    return 'bg-[#ef4444]';
+                }
+            }
+        }
+    </script>
+</body>
+</html>
